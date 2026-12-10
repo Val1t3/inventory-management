@@ -4,6 +4,24 @@ Factory Inventory Management System Demo with GitHub integration - Full-stack ap
 
 > ⚠️ **This repository and any fork you create are PUBLIC.** Do not commit credentials, internal hostnames, or private registry URLs. `client/.npmrc` pins the public npm registry and `client/package-lock.json` is gitignored to prevent locally-configured registries from leaking into commits — leave both in place.
 
+## Feature Workflow (MANDATORY)
+
+Before implementing ANY new feature, fix or change to the code:
+
+1. **Sync first**: run `git pull` in the main checkout so you start from the latest remote state. If the pull fails (conflicts, uncommitted changes), stop and ask the user instead of forcing it.
+2. **Always work in a dedicated worktree**, never directly in the main checkout. Create it from the freshly pulled `main`:
+   ```bash
+   git pull
+   git fetch origin main
+   git worktree add -b <branch-name> .claude/worktrees/<branch-name> origin/main
+   cd .claude/worktrees/<branch-name>
+   ```
+   (The `EnterWorktree` tool does the same thing; run `git pull` before calling it.)
+3. Do all edits, installs, tests and commits inside the worktree. Each worktree needs its own `npm install` in `client/`.
+4. When the work is merged or abandoned, clean up with `git worktree remove .claude/worktrees/<branch-name>`.
+
+`.claude/worktrees/` is gitignored: never commit its contents.
+
 ## Critical Tool Usage Rules
 
 ### Subagents

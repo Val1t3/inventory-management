@@ -55,11 +55,15 @@
       @delete-task="deleteTask"
       @toggle-task="toggleTask"
     />
+
+    <!-- :key changes on every tab switch so the animation restarts if the user clicks another tab mid-animation -->
+    <ClaudeCelebration v-if="celebrationVisible" :key="celebrationKey" />
   </div>
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from './api'
 import { useAuth } from './composables/useAuth'
 import { useI18n } from './composables/useI18n'
@@ -69,6 +73,7 @@ import ProfileDetailsModal from './components/ProfileDetailsModal.vue'
 import TasksModal from './components/TasksModal.vue'
 import LanguageSwitcher from './components/LanguageSwitcher.vue'
 import ThemeToggle from './components/ThemeToggle.vue'
+import ClaudeCelebration from './components/ClaudeCelebration.vue'
 
 export default {
   name: 'App',
@@ -78,7 +83,8 @@ export default {
     ProfileDetailsModal,
     TasksModal,
     LanguageSwitcher,
-    ThemeToggle
+    ThemeToggle,
+    ClaudeCelebration
   },
   setup() {
     const { currentUser } = useAuth()
@@ -152,10 +158,35 @@ export default {
       }
     }
 
+    // Tab-switch celebration
+    const route = useRoute()
+    const celebrationVisible = ref(false)
+    const celebrationKey = ref(0)
+    let celebrationTimer = null
+
+    watch(() => route.path, (newPath, oldPath) => {
+      // oldPath is undefined on the initial navigation (page load): no celebration then.
+      // newPath === oldPath means only query params changed (e.g. filters): not a tab switch.
+      if (oldPath === undefined || newPath === oldPath) return
+
+      // Cancel the pending hide, otherwise the previous timer would remove the
+      // new animation early when the user switches tabs again mid-animation.
+      clearTimeout(celebrationTimer)
+      celebrationKey.value++
+      celebrationVisible.value = true
+      celebrationTimer = setTimeout(() => {
+        celebrationVisible.value = false
+      }, 2000)
+    })
+
+    onBeforeUnmount(() => clearTimeout(celebrationTimer))
+
     onMounted(loadTasks)
 
     return {
       t,
+      celebrationVisible,
+      celebrationKey,
       showProfileDetails,
       showTasks,
       tasks,

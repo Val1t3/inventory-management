@@ -344,6 +344,14 @@ export default {
     selectLanguage: '言語を選択'
   },
 
+  // Theme (dark mode toggle)
+  theme: {
+    // Static accessible name: the pressed state is conveyed by aria-pressed, so the label must not change
+    toggle: 'ダークモード',
+    switchToDark: 'ダークモードに切り替え',
+    switchToLight: 'ライトモードに切り替え'
+  },
+
   // Common
   common: {
     loading: '読み込み中...',

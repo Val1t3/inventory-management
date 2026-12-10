@@ -4,6 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Factory Inventory Management System</title>
+  <script>
+    // Set data-theme before first paint to avoid a light flash in dark mode.
+    // Must mirror useTheme.js: key 'app-theme', stored choice first, then prefers-color-scheme.
+    (function () {
+      var theme = null;
+      try {
+        var stored = localStorage.getItem('app-theme');
+        if (stored === 'light' || stored === 'dark') theme = stored;
+      } catch (e) { /* storage blocked: use system preference */ }
+      if (!theme) {
+        theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 </head>
 <body>
   <div id="app"></div>

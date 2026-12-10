@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture · Factory Inventory Management</title>
+<style>
+  :root {
+    --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
+    --blue: #2563eb; --green: #16a34a; --amber: #d97706; --red: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--ink); color: #fff; padding: 40px 0 32px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 28px; }
+  header h1 { margin: 0 0 6px; font-size: 28px; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: 0; color: #cbd5e1; max-width: 760px; }
+  nav { display: flex; gap: 18px; margin-top: 20px; font-size: 13px; }
+  nav a { color: #94a3b8; text-decoration: none; }
+  nav a:hover { color: #fff; }
+  section { padding: 36px 0 8px; }
+  h2 { font-size: 20px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 20px; max-width: 780px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .grid { display: grid; gap: 16px; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 860px) { .g3, .g2 { grid-template-columns: 1fr; } }
+  h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 12px; }
+  ul.plain { list-style: none; margin: 0; padding: 0; }
+  ul.plain li { padding: 7px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; }
+  ul.plain li:first-child { border-top: 0; }
+  .v { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); border-top: 0; }
+  .tag { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin: 1px 2px 1px 0; }
+  .tag.ok { color: var(--green); border-color: #bbf7d0; background: #f0fdf4; }
+  .tag.ko { color: var(--red); border-color: #fecaca; background: #fef2f2; }
+  .tag.warn { color: var(--amber); border-color: #fde68a; background: #fffbeb; }
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .diagram { width: 100%; height: auto; display: block; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 44px; border-top: 1px solid var(--line); }
+  ol.steps li:first-child { border-top: 0; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; display: grid; place-items: center; }
+  ol.steps b { display: block; }
+  ol.steps span { color: var(--muted); font-size: 14px; }
+  footer { color: var(--muted); font-size: 12.5px; padding: 32px 0 48px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Factory Inventory Management System</h1>
+    <p>Application de démonstration full-stack : un tableau de bord Vue 3 qui interroge une API FastAPI servant des données fictives chargées en mémoire depuis des fichiers JSON. Aucune base de données, aucune authentification réelle.</p>
+    <nav>
+      <a href="#architecture">Architecture</a>
+      <a href="#stack">Stack technique</a>
+      <a href="#flux">Flux de données</a>
+      <a href="#endpoints">Endpoints</a>
+      <a href="#ecarts">Écarts relevés</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="architecture">
+  <h2>Architecture système</h2>
+  <p class="lead">Trois couches dans un seul dépôt : le client SPA (port 3000), l'API (port 8001) et un jeu de fichiers JSON lu une seule fois au démarrage du serveur.</p>
+  <div class="card">
+    <svg class="diagram" viewBox="0 0 1040 400" role="img" aria-label="Schéma d'architecture : navigateur, client Vue, API FastAPI, données JSON">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+      </defs>
+
+      <!-- Client -->
+      <rect x="10" y="20" width="380" height="360" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="30" y="48" font-size="15" font-weight="650" fill="#0f172a">Client : Vue 3 + Vite</text>
+      <text x="30" y="66" font-size="12" fill="#64748b">localhost:3000 · client/src</text>
+
+      <rect x="30" y="84" width="340" height="62" rx="8" fill="#fff" stroke="#e2e8f0"/>
+      <text x="44" y="106" font-size="13" font-weight="600" fill="#0f172a">Vues (vue-router)</text>
+      <text x="44" y="125" font-size="12" fill="#64748b">Dashboard · Inventory · Orders · Demand</text>
+      <text x="44" y="140" font-size="12" fill="#64748b">Spending · Reports</text>
+
+      <rect x="30" y="158" width="160" height="96" rx="8" fill="#fff" stroke="#e2e8f0"/>
+      <text x="44" y="180" font-size="13" font-weight="600" fill="#0f172a">Composants</text>
+      <text x="44" y="199" font-size="12" fill="#64748b">FilterBar</text>
+      <text x="44" y="215" font-size="12" fill="#64748b">Modales de détail</text>
+      <text x="44" y="231" font-size="12" fill="#64748b">ProfileMenu, Tasks</text>
+      <text x="44" y="247" font-size="12" fill="#64748b">LanguageSwitcher</text>
+
+      <rect x="210" y="158" width="160" height="96" rx="8" fill="#fff" stroke="#e2e8f0"/>
+      <text x="224" y="180" font-size="13" font-weight="600" fill="#0f172a">Composables</text>
+      <text x="224" y="199" font-size="12" fill="#64748b">useFilters (singleton)</text>
+      <text x="224" y="215" font-size="12" fill="#64748b">useI18n (en / ja)</text>
+      <text x="224" y="231" font-size="12" fill="#64748b">useAuth (mock)</text>
+      <text x="224" y="247" font-size="12" fill="#64748b">utils/currency</text>
+
+      <rect x="30" y="268" width="340" height="56" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+      <text x="44" y="290" font-size="13" font-weight="600" fill="#0f172a">api.js (axios)</text>
+      <text x="44" y="309" font-size="12" fill="#64748b">Construit les query params, ignore les valeurs « all »</text>
+
+      <text x="30" y="352" font-size="11.5" fill="#64748b">localStorage : langue choisie (app-locale)</text>
+
+      <!-- Arrow client -> API -->
+      <line x1="372" y1="296" x2="548" y2="296" stroke="#64748b" stroke-width="1.6" marker-end="url(#ar)"/>
+      <text x="392" y="284" font-size="12" fill="#0f172a" font-weight="600">HTTP GET (JSON)</text>
+      <text x="392" y="316" font-size="11.5" fill="#64748b">?warehouse&amp;category</text>
+      <text x="392" y="331" font-size="11.5" fill="#64748b">&amp;status&amp;month</text>
+      <text x="392" y="350" font-size="11.5" fill="#64748b">CORS : allow_origins = *</text>
+
+      <!-- API -->
+      <rect x="550" y="20" width="270" height="360" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="570" y="48" font-size="15" font-weight="650" fill="#0f172a">API : FastAPI</text>
+      <text x="570" y="66" font-size="12" fill="#64748b">localhost:8001 · server/main.py</text>
+
+      <rect x="570" y="84" width="230" height="70" rx="8" fill="#fff" stroke="#e2e8f0"/>
+      <text x="584" y="106" font-size="13" font-weight="600" fill="#0f172a">Routes /api/*</text>
+      <text x="584" y="125" font-size="12" fill="#64748b">15 endpoints GET</text>
+      <text x="584" y="141" font-size="12" fill="#64748b">Swagger : /docs</text>
+
+      <rect x="570" y="166" width="230" height="70" rx="8" fill="#fff" stroke="#e2e8f0"/>
+      <text x="584" y="188" font-size="13" font-weight="600" fill="#0f172a">Filtrage en mémoire</text>
+      <text x="584" y="207" font-size="12" fill="#64748b">apply_filters()</text>
+      <text x="584" y="223" font-size="12" fill="#64748b">filter_by_month() + QUARTER_MAP</text>
+
+      <rect x="570" y="248" width="230" height="56" rx="8" fill="#fff" stroke="#e2e8f0"/>
+      <text x="584" y="270" font-size="13" font-weight="600" fill="#0f172a">Modèles Pydantic</text>
+      <text x="584" y="289" font-size="12" fill="#64748b">Validation via response_model</text>
+
+      <rect x="570" y="316" width="230" height="48" rx="8" fill="#fff" stroke="#e2e8f0"/>
+      <text x="584" y="336" font-size="13" font-weight="600" fill="#0f172a">Agrégations</text>
+      <text x="584" y="353" font-size="12" fill="#64748b">dashboard, reports</text>
+
+      <!-- Arrow API <- data -->
+      <line x1="878" y1="200" x2="822" y2="200" stroke="#64748b" stroke-width="1.6" marker-end="url(#ar)"/>
+      <text x="826" y="190" font-size="11" fill="#64748b">import</text>
+
+      <!-- Data -->
+      <rect x="880" y="20" width="150" height="360" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+      <text x="896" y="48" font-size="15" font-weight="650" fill="#0f172a">Données</text>
+      <text x="896" y="66" font-size="12" fill="#64748b">server/data/*.json</text>
+      <rect x="896" y="84" width="118" height="34" rx="6" fill="#fff" stroke="#e2e8f0"/>
+      <text x="906" y="106" font-size="12" fill="#0f172a">mock_data.py</text>
+      <text x="896" y="146" font-size="12" fill="#64748b">inventory (32)</text>
+      <text x="896" y="166" font-size="12" fill="#64748b">orders (250)</text>
+      <text x="896" y="186" font-size="12" fill="#64748b">demand_forecasts (9)</text>
+      <text x="896" y="206" font-size="12" fill="#64748b">backlog_items (4)</text>
+      <text x="896" y="226" font-size="12" fill="#64748b">purchase_orders (0)</text>
+      <text x="896" y="246" font-size="12" fill="#64748b">spending</text>
+      <text x="896" y="266" font-size="12" fill="#64748b">transactions (56)</text>
+      <text x="896" y="300" font-size="11" fill="#64748b">Chargés une fois</text>
+      <text x="896" y="315" font-size="11" fill="#64748b">au démarrage,</text>
+      <text x="896" y="330" font-size="11" fill="#64748b">lecture seule</text>
+    </svg>
+  </div>
+</section>
+
+<section id="stack">
+  <h2>Stack technique</h2>
+  <p class="lead">Versions minimales déclarées dans <code>client/package.json</code> et <code>server/pyproject.toml</code>.</p>
+  <div class="grid g3">
+    <div class="card">
+      <h3>Frontend</h3>
+      <ul class="plain">
+        <li>Vue 3 (Composition API) <span class="v">^3.4.21</span></li>
+        <li>Vue Router <span class="v">^4.3.0</span></li>
+        <li>Axios <span class="v">^1.6.7</span></li>
+        <li>Vite + plugin-vue <span class="v">^8.0.0</span></li>
+        <li>Node.js <span class="v">20.19+ / 22.12+</span></li>
+        <li>Graphiques <span class="v">SVG maison</span></li>
+        <li>i18n <span class="v">maison (en, ja)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Backend</h3>
+      <ul class="plain">
+        <li>Python <span class="v">&gt;= 3.11</span></li>
+        <li>FastAPI <span class="v">&gt;= 0.110</span></li>
+        <li>Pydantic v2 <span class="v">&gt;= 2.5</span></li>
+        <li>Uvicorn <span class="v">&gt;= 0.24</span></li>
+        <li>Gestionnaire de paquets <span class="v">uv</span></li>
+        <li>Persistance <span class="v">aucune (JSON)</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Tests et outillage</h3>
+      <ul class="plain">
+        <li>pytest + TestClient <span class="v">tests/backend</span></li>
+        <li>httpx, pytest-cov <span class="v">dev</span></li>
+        <li>Tests navigateur <span class="v">Playwright MCP</span></li>
+        <li>Démarrage <span class="v">scripts/start.sh</span></li>
+        <li>Génération de données <span class="v">generate_data.py</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="flux">
+  <h2>Flux de données</h2>
+  <p class="lead">Exemple : l'utilisateur choisit l'entrepôt « Tokyo » et le trimestre « Q2-2025 » dans la barre de filtres.</p>
+  <div class="grid g2">
+    <div class="card">
+      <ol class="steps">
+        <li><b>FilterBar met à jour l'état partagé</b><span><code>useFilters</code> expose des <code>ref</code> au niveau du module : toutes les vues lisent le même état.</span></li>
+        <li><b>La vue détecte le changement</b><span>Un <code>watch</code> sur les filtres relance le chargement via <code>getCurrentFilters()</code>.</span></li>
+        <li><b>api.js construit la requête</b><span><code>GET /api/orders?warehouse=Tokyo&amp;month=Q2-2025</code> ; les valeurs « all » ne sont pas envoyées.</span></li>
+        <li><b>FastAPI filtre en mémoire</b><span><code>apply_filters()</code> sur warehouse, category, status, puis <code>filter_by_month()</code> qui traduit Q2 en 2025-04/05/06 et compare à <code>order_date</code>.</span></li>
+        <li><b>Pydantic valide la réponse</b><span>Le <code>response_model</code> (ex. <code>List[Order]</code>) contrôle la forme du JSON renvoyé.</span></li>
+        <li><b>La vue dérive l'affichage</b><span>Les données brutes vont dans des <code>ref</code> (<code>allOrders</code>, <code>inventoryItems</code>) ; KPI, graphiques et tableaux sont des <code>computed</code>, formatés en USD ou JPY selon la langue.</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Filtres pris en charge par endpoint</h3>
+      <table>
+        <thead><tr><th>Endpoint</th><th>Filtres</th></tr></thead>
+        <tbody>
+          <tr><td><code>/api/inventory</code></td><td><span class="tag">warehouse</span><span class="tag">category</span></td></tr>
+          <tr><td><code>/api/orders</code></td><td><span class="tag">warehouse</span><span class="tag">category</span><span class="tag">status</span><span class="tag">month</span></td></tr>
+          <tr><td><code>/api/dashboard/summary</code></td><td><span class="tag">warehouse</span><span class="tag">category</span><span class="tag">status</span><span class="tag">month</span></td></tr>
+          <tr><td><code>/api/demand</code>, <code>/api/backlog</code></td><td><span class="tag warn">aucun</span></td></tr>
+          <tr><td><code>/api/spending/*</code></td><td><span class="tag warn">aucun</span></td></tr>
+          <tr><td><code>/api/reports/*</code></td><td><span class="tag warn">aucun</span></td></tr>
+        </tbody>
+      </table>
+      <p class="lead" style="margin:14px 0 0;font-size:13.5px">L'inventaire n'a pas de dimension temporelle : le filtre de période ne s'y applique pas. Le paramètre <code>month</code> accepte un mois (<code>2025-04</code>) ou un trimestre (<code>Q2-2025</code>).</p>
+    </div>
+  </div>
+</section>
+
+<section id="endpoints">
+  <h2>Vues et endpoints consommés</h2>
+  <p class="lead">Correspondance relevée dans le code (<code>client/src/main.js</code>, <code>client/src/views</code>).</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>Route</th><th>Vue</th><th>Appels API</th></tr></thead>
+      <tbody>
+        <tr><td><code>/</code></td><td>Dashboard</td><td><code>getDashboardSummary</code>, <code>getOrders</code>, <code>getInventory</code>, <code>getBacklog</code></td></tr>
+        <tr><td><code>/inventory</code></td><td>Inventory</td><td><code>getInventory</code></td></tr>
+        <tr><td><code>/orders</code></td><td>Orders</td><td><code>getOrders</code></td></tr>
+        <tr><td><code>/demand</code></td><td>Demand</td><td><code>getDemandForecasts</code>, <code>getInventory</code></td></tr>
+        <tr><td><code>/spending</code></td><td>Spending</td><td><code>getSpendingSummary</code>, <code>getMonthlySpending</code>, <code>getCategorySpending</code>, <code>getTransactions</code>, <code>getOrders</code></td></tr>
+        <tr><td><code>/reports</code></td><td>Reports</td><td>axios direct vers <code>/api/reports/quarterly</code> et <code>/monthly-trends</code> (hors <code>api.js</code>)</td></tr>
+        <tr><td>(aucune)</td><td>Backlog</td><td><code>getBacklog</code>, <code>getInventory</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="ecarts">
+  <h2>Écarts relevés</h2>
+  <p class="lead">Points constatés pendant l'analyse, à vérifier avant d'étendre l'application.</p>
+  <div class="card">
+    <table>
+      <thead><tr><th>Constat</th><th>Effet</th><th>Où</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag ko">404</span> <code>api.js</code> appelle <code>/api/tasks</code> (GET, POST, PATCH, DELETE), absent du backend</td><td>Les tâches du menu profil ne peuvent pas être chargées depuis l'API</td><td><code>App.vue</code>, <code>api.js</code></td></tr>
+        <tr><td><span class="tag ko">404</span> <code>/api/purchase-orders</code> (POST et GET) n'existe pas côté serveur, alors que les modèles Pydantic existent</td><td>Création de bon de commande impossible ; <code>purchase_orders.json</code> est vide</td><td><code>api.js</code>, <code>main.py</code></td></tr>
+        <tr><td><span class="tag warn">orphelin</span> <code>Backlog.vue</code> n'est pas déclarée dans le routeur</td><td>Vue inaccessible ; le backlog s'affiche via le Dashboard</td><td><code>main.js</code></td></tr>
+        <tr><td><span class="tag warn">dette</span> URL de l'API codée en dur (<code>localhost:8001</code>) à deux endroits</td><td>Pas de configuration par environnement</td><td><code>api.js</code>, <code>Reports.vue</code></td></tr>
+        <tr><td><span class="tag warn">dette</span> Trimestres 2025 codés en dur (<code>QUARTER_MAP</code>, rapports)</td><td>Les données d'une autre année sont ignorées</td><td><code>main.py</code></td></tr>
+        <tr><td><span class="tag">démo</span> CORS ouvert à toutes les origines, utilisateur fictif dans <code>useAuth</code></td><td>Acceptable pour une démo, pas pour une mise en production</td><td><code>main.py</code>, <code>useAuth.js</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">Généré à partir de l'analyse du dépôt <code>inventory-management</code>, branche <code>val/new_features</code>, le 10/12/2026.</footer>
+
+</body>
+</html>

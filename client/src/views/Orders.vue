@@ -325,20 +325,20 @@ export default {
   text-decoration: underline;
 }
 
-/* Dropdown container */
+/* Dropdown container.
+   Rendered in-flow (the row grows when opened) rather than position: absolute.
+   The global .table-container sets overflow-x: auto, which per the CSS spec also
+   makes overflow-y auto, so an absolutely positioned dropdown on the last row
+   was clipped by the container. No shadow/z-index: it no longer overlays anything. */
 .items-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
   margin-top: 0.5rem;
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   padding: 0.75rem;
-  z-index: 10;
-  min-width: 300px;
-  max-width: 400px;
+  min-width: 220px;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .item-entry {

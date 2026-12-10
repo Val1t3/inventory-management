@@ -24,4 +24,8 @@ const router = createRouter({
 
 const app = createApp(App)
 app.use(router)
-app.mount('#app')
+
+// Mount only after the initial navigation has resolved. Otherwise App's route.path
+// watcher sees ('/', '/inventory') on a direct load of a non-root URL and wrongly
+// triggers the tab-switch celebration (see App.vue).
+router.isReady().then(() => app.mount('#app'))

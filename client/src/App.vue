@@ -165,7 +165,8 @@ export default {
     let celebrationTimer = null
 
     watch(() => route.path, (newPath, oldPath) => {
-      // oldPath is undefined on the initial navigation (page load): no celebration then.
+      // main.js mounts the app after router.isReady(), so the initial navigation never
+      // reaches this watcher (oldPath is never undefined; the check below is a safeguard).
       // newPath === oldPath means only query params changed (e.g. filters): not a tab switch.
       if (oldPath === undefined || newPath === oldPath) return
 

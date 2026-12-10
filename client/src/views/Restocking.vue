@@ -284,7 +284,7 @@ export default {
 .budget-amount {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text-strong);
 }
 
 .slider-row {
@@ -295,7 +295,7 @@ export default {
 
 .slider-bound {
   font-size: 0.813rem;
-  color: #64748b;
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
@@ -308,7 +308,7 @@ export default {
   cursor: pointer;
   outline: none;
   /* --fill is set inline from the current budget */
-  background: linear-gradient(to right, #2563eb var(--fill), #e2e8f0 var(--fill));
+  background: linear-gradient(to right, #2563eb var(--fill), var(--color-track) var(--fill));
 }
 
 .budget-slider::-webkit-slider-thumb {
@@ -316,7 +316,7 @@ export default {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--color-surface);
   border: 2px solid #2563eb;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
 }
@@ -325,7 +325,7 @@ export default {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--color-surface);
   border: 2px solid #2563eb;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
 }
@@ -352,14 +352,14 @@ export default {
 }
 
 .place-order-btn:disabled {
-  background: #94a3b8;
+  background: var(--color-disabled-bg);
   cursor: not-allowed;
 }
 
 .success-message {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
+  background: var(--color-success-soft);
+  border: 1px solid var(--color-success-border);
+  color: var(--color-success-text-dark);
   padding: 1rem;
   border-radius: 8px;
   margin-bottom: 1rem;
@@ -367,7 +367,7 @@ export default {
 }
 
 .success-message a {
-  color: #2563eb;
+  color: var(--color-primary-text);
   font-weight: 600;
   margin-left: 0.5rem;
 }
@@ -375,7 +375,7 @@ export default {
 .empty-state {
   text-align: center;
   padding: 2rem;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 0.938rem;
 }
 

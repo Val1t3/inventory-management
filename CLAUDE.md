@@ -19,9 +19,11 @@ Use the Task tool with these specialized subagents for appropriate tasks:
 ### Skills
 - **backend-api-test** skill: Use when writing or modifying tests in `tests/backend` directory with pytest and FastAPI TestClient
 
+### GitHub
+- **ALWAYS use the `gh` CLI** for ALL GitHub operations (PRs, issues, reviews, API calls). Do not use the GitHub MCP tools (`mcp__github__*`)
+  - Local git operations (branches, commits, push) stay with plain `git`
+
 ### MCP Tools
-- **ALWAYS use GitHub MCP tools** (`mcp__github__*`) for ALL GitHub operations
-  - Exception: Local branches only - use `git checkout -b` instead of `mcp__github__create_branch`
 - **ALWAYS use Playwright MCP tools** (`mcp__playwright__*`) for browser testing
   - Test against: `http://localhost:3000` (frontend), `http://localhost:8001` (API)
 
